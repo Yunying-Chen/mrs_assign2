@@ -17,5 +17,5 @@ source install/setup.bash
 
 3. Run Take Off launch file
 ```
-ros2 launch vel_mux_multi.launch.py
+ros2 launch cf_lab vel_mux_multi.launch.py
 ```
