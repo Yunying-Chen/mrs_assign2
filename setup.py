@@ -30,6 +30,7 @@ setup(
             'vel_mux = cf_lab.vel_mux:main',
             'take_off = cf_lab.take_off:main',
             'consensus_node = cf_lab.consensus_node:main',
+            'landing = cf_lab.landing:main'
         ],
     },
 )

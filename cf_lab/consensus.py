@@ -20,11 +20,28 @@ class Crazyflie:
 
 
 class Consensus_class:
-    def __init__(self,cf_dict):
-        self.cf_dict = cf_dict
+    def __init__(self):
+        # self.cf_dict = cf_dict
         self.neighbor_distance = 0.5  # meters
         self.max_velocity = 0.5 # meters per second
 
+    def navigate_to_waypoint(self, current_cf, goal):
+        if goal is None:
+            return np.zeros(3)
+        if current_cf.id!=1:
+            return np.zeros(3)
+
+        goal_point = np.array(goal)
+        direction = goal_point - current_cf.position
+        dist = np.linalg.norm(direction)
+
+        # Stop near the goal
+        goal_tol = 0.1
+        if dist < goal_tol:
+            return np.zeros(3)
+
+        # k_goal = 0.8
+        return direction
 
     def compute_neighbors(self, current_cf_id):
         positions = np.array([cf.position for cf in self.cf_dict.values()])
@@ -50,31 +67,37 @@ class Consensus_class:
     def compute_seperation(self,current_cf,neighbors):
         sep_vec = np.zeros(3)
         for neighbor in neighbors:
-            direction = neighbor.position - current_cf.position
+            direction = current_cf.position - neighbor.position
             distance = np.linalg.norm(direction)
             if 0 < distance < self.neighbor_distance:
-                sep_vec += direction / (distance **2)
-        norm = np.linalg.norm(sep_vec)
-        # normalize seperation to unit vector
-        return -sep_vec 
+                sep_vec += direction / (distance**2)
+        return sep_vec
 
     def consensus_control(self,current_cf):
-        
-        # Todo
-
+        current_id = current_cf.id
+        consensus_vel = np.zeros(3)
+        for idx in range(1, len(self.cf_dict)+1):
+            if idx == current_id:
+                continue
+            aij = self.adjacency_matrix[current_id-1][idx-1]
+            if self.formation:
+                consensus_vel += aij * ((self.cf_dict[idx].position - current_cf.position)- (np.array(self.formation[idx-1]) - np.array(self.formation[current_id-1])))
+            else:
+                consensus_vel += aij * ((self.cf_dict[idx].position - current_cf.position))
         return consensus_vel
 
-    def update_crazyflies(self,adjacency_matrix=None,formation=None):
-
+    def update_crazyflies(self,cf_dict,adjacency_matrix=None,formation=None,goal=None):
+        self.cf_dict = cf_dict
         self.adjacency_matrix = adjacency_matrix
         self.formation = formation
+
         
         for cf in self.cf_dict.values():
             neighbors = self.compute_neighbors(cf.id)
             separation = self.compute_seperation(cf, neighbors)
             consensus_velocity = self.consensus_control(cf)
-
-            new_vel = 
+            navigate_to_goal = self.navigate_to_waypoint(cf,goal)
+            new_vel = 2.0*separation + consensus_velocity + navigate_to_goal
 
             norm_vel = np.linalg.norm(new_vel)
             if norm_vel > self.max_velocity:
