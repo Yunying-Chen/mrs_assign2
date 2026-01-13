@@ -23,7 +23,7 @@ class Consensus_class:
     def __init__(self):
         # self.cf_dict = cf_dict
         self.neighbor_distance = 0.5  # meters
-        self.max_velocity = 0.5 # meters per second
+        self.max_velocity = 0.05 # meters per second
 
     def navigate_to_waypoint(self, current_cf, goal):
         if goal is None:
@@ -80,10 +80,16 @@ class Consensus_class:
             if idx == current_id:
                 continue
             aij = self.adjacency_matrix[current_id-1][idx-1]
+
+                
             if self.formation:
                 consensus_vel += aij * ((self.cf_dict[idx].position - current_cf.position)- (np.array(self.formation[idx-1]) - np.array(self.formation[current_id-1])))
+                # if current_id==1:
+                #     print(f'current idx:{idx}:{self.cf_dict[idx].position - current_cf.position} , {(np.array(self.formation[idx-1]) - np.array(self.formation[current_id-1]))}')
+                    
             else:
                 consensus_vel += aij * ((self.cf_dict[idx].position - current_cf.position))
+
         return consensus_vel
 
     def update_crazyflies(self,cf_dict,adjacency_matrix=None,formation=None,goal=None):
@@ -97,7 +103,16 @@ class Consensus_class:
             separation = self.compute_seperation(cf, neighbors)
             consensus_velocity = self.consensus_control(cf)
             navigate_to_goal = self.navigate_to_waypoint(cf,goal)
-            new_vel = 2.0*separation + consensus_velocity + navigate_to_goal
+            new_vel =  consensus_velocity + navigate_to_goal + separation
+
+            # vel_x = new_vel[0]
+            # vel_y = new_vel[1]
+            # vel_x = min(vel_x,self.max_velocity)
+            # vel_x = max(vel_x,-self.max_velocity)
+            # vel_y = min(vel_y,self.max_velocity)
+            # vel_y = max(vel_y,-self.max_velocity)
+            # new_vel[0]=vel_x
+            # new_vel[1]=vel_y
 
             norm_vel = np.linalg.norm(new_vel)
             if norm_vel > self.max_velocity:
